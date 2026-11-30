@@ -31,6 +31,10 @@ function crearDobles() {
       cuenta.contrasenaCifrada = cifrada;
     },
     marcarCorreoVerificado: async () => undefined,
+    // Metodos de la cuenta que estas pruebas no usan pero que el puerto pide
+    perfil: async () => null,
+    cambiarNombre: async () => undefined,
+    eliminar: async () => false,
   };
   const restablecimientos: CodigosRepositoryPort = {
     crear: async (_id, creadoEn, venceEn) => {

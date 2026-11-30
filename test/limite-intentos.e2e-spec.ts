@@ -26,6 +26,10 @@ function crearCiudadanosFalso(): CiudadanosRepositoryPort {
     buscarPorCorreo: async (correo) => guardados.find((c) => c.correo === correo) ?? null,
     cambiarContrasena: async () => undefined,
     marcarCorreoVerificado: async () => undefined,
+    // Metodos de la cuenta que estas pruebas no usan pero que el puerto pide
+    perfil: async () => null,
+    cambiarNombre: async () => undefined,
+    eliminar: async () => false,
   };
 }
 

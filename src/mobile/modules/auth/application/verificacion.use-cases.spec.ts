@@ -28,6 +28,10 @@ function crearDobles(correoVerificado = false) {
     marcarCorreoVerificado: async () => {
       cuenta.correoVerificado = true;
     },
+    // Metodos de la cuenta que estas pruebas no usan pero que el puerto pide
+    perfil: async () => null,
+    cambiarNombre: async () => undefined,
+    eliminar: async () => false,
   };
   const verificaciones: CodigosRepositoryPort = {
     crear: async (_id, creadoEn, venceEn) => {

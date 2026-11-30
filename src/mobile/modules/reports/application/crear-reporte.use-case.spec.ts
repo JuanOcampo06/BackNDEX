@@ -14,6 +14,10 @@ function crearRepositorio(): ReportesRepositoryPort {
     },
     listar: async () => guardados,
     buscarPorId: async (id) => guardados.find((r) => r.id === id) ?? null,
+    // Metodos del mapa de reportes que estas pruebas no usan pero que el puerto pide
+    listarEnMapa: async () => [],
+    responder: async () => undefined,
+    votos: async () => ({ votosSigueAhi: 0, votosYaNoEsta: 0 }),
   };
 }
 

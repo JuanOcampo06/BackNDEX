@@ -29,6 +29,10 @@ function crearDobles(): {
         if (ciudadano) ciudadano.contrasenaCifrada = contrasenaCifrada;
       },
       marcarCorreoVerificado: async () => undefined,
+      // Metodos de la cuenta que estas pruebas no usan pero que el puerto pide
+      perfil: async () => null,
+      cambiarNombre: async () => undefined,
+      eliminar: async () => false,
     },
     cifrador: {
       cifrar: async (contrasena) => `cifrada:${contrasena}`,
