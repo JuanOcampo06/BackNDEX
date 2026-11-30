@@ -5,7 +5,7 @@ import { AppModule } from '../src/app.module';
 import { RED_CICLOVIAS_REPOSITORY } from '../src/mobile/modules/routes/application/red-ciclovias.repository.port';
 import { SINIESTROS_REPOSITORY } from '../src/mobile/modules/routes/application/siniestros.repository.port';
 import type { ViaCiclista } from '../src/mobile/modules/routes/domain/via-ciclista';
-import { firmarToken } from '../src/platform/auth';
+import { CONSULTA_SESION_MOVIL, firmarToken } from '../src/platform/auth';
 
 // Triangulo de ciclovias: de A a B por la via directa son unos 1.100 metros y por C unos 1.570
 // la via directa tiene riesgo alto y el desvio por C riesgo bajo
@@ -38,6 +38,9 @@ describe('Rutas de la app movil (e2e)', () => {
     autorizacion = `Bearer ${firmarToken(1)}`;
     const vias = VIAS;
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
+      // Sin base de datos en las pruebas: todas las sesiones siguen abiertas (el cierre se prueba en auth-viajes-movil)
+      .overrideProvider(CONSULTA_SESION_MOVIL)
+      .useValue({ sigueActiva: async () => true })
       .overrideProvider(RED_CICLOVIAS_REPOSITORY)
       .useValue({ obtenerVias: async () => vias })
       // Sin base de datos en las pruebas: sin siniestros

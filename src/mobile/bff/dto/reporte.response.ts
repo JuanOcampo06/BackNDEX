@@ -7,8 +7,8 @@ export class ReporteResponse {
   @ApiProperty({ example: 1 })
   id!: number;
 
-  @ApiProperty({ example: 1 })
-  usuarioId!: number;
+  @ApiProperty({ example: 1, nullable: true, type: Number, description: 'null si el autor elimino su cuenta' })
+  usuarioId!: number | null;
 
   @ApiProperty({ enum: CATEGORIAS_REPORTE, example: 'danos_en_la_via' })
   categoria!: CategoriaReporte;

@@ -4,7 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { CONTACTOS_REPOSITORY, NOTIFICADOR_INVITACIONES } from '../src/mobile/modules/contactos';
 import type { AvisoInvitacion, ContactoEmergencia, ContactosRepositoryPort, Invitacion } from '../src/mobile/modules/contactos';
-import { firmarToken } from '../src/platform/auth';
+import { CONSULTA_SESION_MOVIL, firmarToken } from '../src/platform/auth';
 
 interface Fila {
   usuarioId: number;
@@ -73,6 +73,9 @@ describe('Contactos de emergencia de la app movil (e2e)', () => {
     process.env.JWT_SECRET = 'secreto-de-pruebas-con-mas-de-32-caracteres';
     autorizacion = `Bearer ${firmarToken(1)}`;
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
+      // Sin base de datos en las pruebas: todas las sesiones siguen abiertas (el cierre se prueba en auth-viajes-movil)
+      .overrideProvider(CONSULTA_SESION_MOVIL)
+      .useValue({ sigueActiva: async () => true })
       .overrideProvider(CONTACTOS_REPOSITORY)
       .useValue(repositorioEnMemoria())
       .overrideProvider(NOTIFICADOR_INVITACIONES)

@@ -8,6 +8,8 @@ import { VERIFICACIONES_REPOSITORY } from '../src/mobile/modules/auth/applicatio
 import type { CodigosRepositoryPort } from '../src/mobile/modules/auth/application/codigos.repository.port';
 import { NOTIFICADOR_CODIGOS } from '../src/mobile/modules/auth/application/notificador-codigos.port';
 import type { AvisoCodigo, NotificadorCodigosPort } from '../src/mobile/modules/auth/application/notificador-codigos.port';
+import { SESIONES_REPOSITORY } from '../src/mobile/modules/auth/application/sesiones.repository.port';
+import type { SesionesRepositoryPort } from '../src/mobile/modules/auth/application/sesiones.repository.port';
 import { VIAJES_REPOSITORY } from '../src/mobile/modules/trips/application/viajes.repository.port';
 import type { ViajesRepositoryPort } from '../src/mobile/modules/trips/application/viajes.repository.port';
 import type { Viaje, ViajeConPuntos } from '../src/mobile/modules/trips/domain/viaje';
@@ -17,12 +19,14 @@ const FECHA = '2026-10-22T18:00:00.000Z';
 
 // Repositorios falsos en memoria para probar la puerta HTTP sin necesitar PostgreSQL
 // el cifrado de la contrasena y el JWT si son los reales
+// Ciudadanos guardados en memoria; las sesiones falsas los miran para saber si la cuenta existe
+const guardados: CiudadanoConClave[] = [];
 function crearCiudadanosFalso(): CiudadanosRepositoryPort {
-  const guardados: CiudadanoConClave[] = [];
+  let siguienteId = 1;
   return {
     existeCorreo: async (correo) => guardados.some((c) => c.correo === correo),
     crear: async (ciudadano, contrasenaCifrada) => {
-      const id = guardados.length + 1;
+      const id = siguienteId++;
       guardados.push({ id, ...ciudadano, contrasenaCifrada, correoVerificado: false });
       return { id, ...ciudadano };
     },
@@ -32,6 +36,40 @@ function crearCiudadanosFalso(): CiudadanosRepositoryPort {
       const ciudadano = guardados.find((c) => c.id === id);
       if (ciudadano) ciudadano.correoVerificado = true;
     },
+    perfil: async (id) => {
+      const c = guardados.find((x) => x.id === id);
+      return c === undefined
+        ? null
+        : {
+            id: c.id,
+            nombreCompleto: c.nombreCompleto,
+            correo: c.correo,
+            fechaNacimiento: c.fechaNacimiento,
+            genero: c.genero,
+            correoVerificado: c.correoVerificado,
+            cantidadReportes: 0,
+            creadoEn: FECHA,
+          };
+    },
+    cambiarNombre: async (id, nombreCompleto) => {
+      const ciudadano = guardados.find((c) => c.id === id);
+      if (ciudadano) ciudadano.nombreCompleto = nombreCompleto;
+    },
+    eliminar: async (id) => {
+      const i = guardados.findIndex((c) => c.id === id);
+      if (i === -1) return false;
+      guardados.splice(i, 1);
+      return true;
+    },
+  };
+}
+
+// Sesiones en memoria: como en la base, la cuenta tiene que existir y el token no puede estar cerrado
+function crearSesionesFalso(): SesionesRepositoryPort {
+  const cerrados = new Set<string>();
+  return {
+    sigueActiva: async (usuarioId, token) => guardados.some((c) => c.id === usuarioId) && !cerrados.has(token),
+    cerrar: async (_usuarioId, token) => void cerrados.add(token),
   };
 }
 
@@ -142,6 +180,8 @@ describe('Registro, login y viajes de la app movil (e2e)', () => {
       .useValue(notificadorFalso)
       .overrideProvider(VIAJES_REPOSITORY)
       .useValue(crearViajesFalso())
+      .overrideProvider(SESIONES_REPOSITORY)
+      .useValue(crearSesionesFalso())
       // Esta suite registra muchos ciudadanos seguidos y el limite de intentos se prueba en limite-intentos.e2e-spec.ts
       .overrideGuard(LimiteIntentosGuard)
       .useValue({ canActivate: () => true })
@@ -335,6 +375,48 @@ describe('Registro, login y viajes de la app movil (e2e)', () => {
       expect([ver.status, punto.status, cerrar.status]).toEqual([404, 404, 404]);
       expect(ver.body.codigo).toBe('VIAJE_NO_ENCONTRADO');
       expect(lista.body).toEqual([]);
+    });
+  });
+
+  describe('mi cuenta y cierre de sesion', () => {
+    it('GET /me devuelve el perfil y PATCH /me cambia el nombre en la cuenta', async () => {
+      const token = await registrarYObtenerToken('perfil@demo.local');
+
+      const perfil = await http().get(`${base}/me`).set('Authorization', token);
+      const cambio = await http().patch(`${base}/me`).set('Authorization', token).send({ nombreCompleto: '  Ana María López ' });
+      const correoNoSeCambia = await http().patch(`${base}/me`).set('Authorization', token).send({ correo: 'otro@demo.local' });
+      const nombreVacio = await http().patch(`${base}/me`).set('Authorization', token).send({ nombreCompleto: '   ' });
+
+      expect(perfil.status).toBe(200);
+      expect(perfil.body).toMatchObject({ correo: 'perfil@demo.local', correoVerificado: false, cantidadReportes: 0 });
+      expect(perfil.body.contrasenaCifrada).toBeUndefined();
+      expect([cambio.status, cambio.body.nombreCompleto]).toEqual([200, 'Ana María López']);
+      expect(correoNoSeCambia.status).toBe(400);
+      expect([nombreVacio.status, nombreVacio.body.codigo]).toEqual([400, 'CIUDADANO_INVALIDO']);
+    });
+
+    it('al cerrar sesion ese token deja de servir', async () => {
+      const token = await registrarYObtenerToken('logout@demo.local');
+
+      const cierre = await http().post(`${base}/auth/logout`).set('Authorization', token);
+      const despues = await http().get(`${base}/me`).set('Authorization', token);
+      const sinToken = await http().post(`${base}/auth/logout`);
+
+      expect(cierre.status).toBe(204);
+      expect([despues.status, despues.body.codigo]).toEqual([401, 'TOKEN_INVALIDO']);
+      expect(sinToken.status).toBe(401);
+    });
+
+    it('al eliminar la cuenta sus tokens dejan de servir y puede registrarse otra vez con el mismo correo', async () => {
+      const token = await registrarYObtenerToken('borrar@demo.local');
+
+      const eliminar = await http().delete(`${base}/me`).set('Authorization', token);
+      const despues = await http().get(`${base}/me`).set('Authorization', token);
+      const deNuevo = await http().post(`${base}/auth/register`).send({ ...registro, correo: 'borrar@demo.local' });
+
+      expect(eliminar.status).toBe(204);
+      expect(despues.status).toBe(401);
+      expect(deNuevo.status).toBe(201);
     });
   });
 });

@@ -1,29 +1,48 @@
 import { Module } from '@nestjs/common';
+import { ActualizarPerfilUseCase } from './application/actualizar-perfil.use-case';
+import { CerrarSesionUseCase } from './application/cerrar-sesion.use-case';
 import { CIUDADANOS_REPOSITORY, CiudadanosRepositoryPort } from './application/ciudadanos.repository.port';
 import { CodigosRepositoryPort, RESTABLECIMIENTOS_REPOSITORY, VERIFICACIONES_REPOSITORY } from './application/codigos.repository.port';
 import { ConfirmarRestablecimientoUseCase } from './application/confirmar-restablecimiento.use-case';
+import { EliminarCuentaUseCase } from './application/eliminar-cuenta.use-case';
 import { CONTRASENA_CIFRADOR, ContrasenaCifradorPort } from './application/contrasena-cifrador.port';
 import { IniciarSesionUseCase } from './application/iniciar-sesion.use-case';
 import { NOTIFICADOR_CODIGOS, NotificadorCodigosPort } from './application/notificador-codigos.port';
+import { ObtenerPerfilUseCase } from './application/obtener-perfil.use-case';
 import { RegistrarCiudadanoUseCase } from './application/registrar-ciudadano.use-case';
 import { SolicitarRestablecimientoUseCase } from './application/solicitar-restablecimiento.use-case';
+import { SESIONES_REPOSITORY, SesionesRepositoryPort } from './application/sesiones.repository.port';
 import { SolicitarVerificacionUseCase } from './application/solicitar-verificacion.use-case';
 import { TOKEN_EMISOR, TokenEmisorPort } from './application/token-emisor.port';
+import { ValidarSesionUseCase } from './application/validar-sesion.use-case';
 import { VerificarCorreoUseCase } from './application/verificar-correo.use-case';
 import { CorreoNotificadorCodigos } from './infrastructure/correo-notificador-codigos';
 import { JwtTokenEmisor } from './infrastructure/jwt-token.emisor';
 import { PostgresCiudadanosRepository } from './infrastructure/postgres-ciudadanos.repository';
+import { PostgresSesionesRepository } from './infrastructure/postgres-sesiones.repository';
 import { PostgresCodigosRepository, TABLA_RESTABLECIMIENTOS, TABLA_VERIFICACIONES } from './infrastructure/postgres-codigos.repository';
 import { RegistroNotificadorCodigos } from './infrastructure/registro-notificador-codigos';
 import { ScryptContrasenaCifrador } from './infrastructure/scrypt-contrasena.cifrador';
 
-// Registro, inicio de sesion, verificacion del correo y recuperacion de la contrasena de los ciudadanos de la app movil
+// Registro, inicio y cierre de sesion, verificacion del correo, recuperacion de la contrasena, perfil y eliminacion de la cuenta
+// de los ciudadanos de la app movil
 // se arman con fabricas porque la capa de aplicacion no conoce NestJS
 @Module({
   providers: [
     { provide: CIUDADANOS_REPOSITORY, useClass: PostgresCiudadanosRepository },
     { provide: CONTRASENA_CIFRADOR, useClass: ScryptContrasenaCifrador },
     { provide: TOKEN_EMISOR, useClass: JwtTokenEmisor },
+    { provide: SESIONES_REPOSITORY, useClass: PostgresSesionesRepository },
+    ...[ValidarSesionUseCase, CerrarSesionUseCase].map((CasoDeUso) => ({
+      provide: CasoDeUso,
+      useFactory: (sesiones: SesionesRepositoryPort) => new CasoDeUso(sesiones),
+      inject: [SESIONES_REPOSITORY],
+    })),
+    ...[ObtenerPerfilUseCase, ActualizarPerfilUseCase, EliminarCuentaUseCase].map((CasoDeUso) => ({
+      provide: CasoDeUso,
+      useFactory: (ciudadanos: CiudadanosRepositoryPort) => new CasoDeUso(ciudadanos),
+      inject: [CIUDADANOS_REPOSITORY],
+    })),
     // Cada tipo de codigo se guarda en su propia tabla
     { provide: RESTABLECIMIENTOS_REPOSITORY, useFactory: () => new PostgresCodigosRepository(TABLA_RESTABLECIMIENTOS) },
     { provide: VERIFICACIONES_REPOSITORY, useFactory: () => new PostgresCodigosRepository(TABLA_VERIFICACIONES) },
@@ -77,6 +96,11 @@ import { ScryptContrasenaCifrador } from './infrastructure/scrypt-contrasena.cif
     VerificarCorreoUseCase,
     SolicitarRestablecimientoUseCase,
     ConfirmarRestablecimientoUseCase,
+    ValidarSesionUseCase,
+    CerrarSesionUseCase,
+    ObtenerPerfilUseCase,
+    ActualizarPerfilUseCase,
+    EliminarCuentaUseCase,
   ],
 })
 export class MobileAuthModule {}

@@ -69,6 +69,14 @@ CREATE TABLE movil.preferencias (
   actualizado_en timestamptz NOT NULL DEFAULT now()
 );
 
+-- Tokens de la app de sesiones que el ciudadano cerro: dejan de servir aunque no hayan vencido
+-- solo se guarda el hash del token y la fila sobra cuando el token vence, asi que se limpian al cerrar otra sesion
+CREATE TABLE movil.sesiones_cerradas (
+  token_hash text PRIMARY KEY,
+  usuario_id int NOT NULL REFERENCES movil.usuarios (id) ON DELETE CASCADE,
+  vence_en timestamptz NOT NULL
+);
+
 -- Contactos de emergencia del ciudadano (maximo 3, la app y el backend lo controlan) guardados en su cuenta
 -- para que al entrar desde otro celular sigan ahi; orden es la posicion en la lista y el primero sale primero en el boton SOS
 -- solo los aceptados salen en el boton SOS y si se borra el ciudadano se borran sus contactos
@@ -99,7 +107,8 @@ CREATE INDEX contactos_emergencia_usuario_id_idx ON movil.contactos_emergencia (
 -- un viaje nace en curso y al finalizarlo se guarda la distancia recorrida en metros
 CREATE TABLE movil.viajes (
   id serial PRIMARY KEY,
-  usuario_id int NOT NULL REFERENCES movil.usuarios (id),
+  -- Si el ciudadano elimina su cuenta se borran sus viajes con su recorrido GPS porque son datos personales
+  usuario_id int NOT NULL REFERENCES movil.usuarios (id) ON DELETE CASCADE,
   -- Vehiculo en el que va el ciudadano y es el mismo que se elige al reportar o al activar el boton de panico
   tipo_vehiculo text NOT NULL CHECK (tipo_vehiculo IN ('bicicleta', 'bicicleta_electrica', 'patineta_electrica', 'patineta', 'otro')),
   estado text NOT NULL DEFAULT 'en_curso' CHECK (estado IN ('en_curso', 'finalizado')),
@@ -192,7 +201,8 @@ INSERT INTO compartido.subcategorias_reporte (categoria, id) VALUES
 -- el estado lo cambia luego la entidad y un reporte descartado es un falso positivo y siempre lleva su motivo
 CREATE TABLE compartido.reportes (
   id serial PRIMARY KEY,
-  usuario_id int NOT NULL REFERENCES movil.usuarios (id),
+  -- Si el ciudadano elimina su cuenta el reporte se queda sin autor (NULL) para que el tablero no pierda las cifras
+  usuario_id int REFERENCES movil.usuarios (id) ON DELETE SET NULL,
   lugar_id int NOT NULL REFERENCES compartido.lugares (id),
   categoria text NOT NULL,
   subcategoria text NOT NULL,
@@ -214,7 +224,8 @@ CREATE TABLE compartido.reportes (
 -- una activacion nace activa y luego puede ser atendida o cancelada por el ciudadano
 CREATE TABLE compartido.activaciones_panico (
   id serial PRIMARY KEY,
-  usuario_id int NOT NULL REFERENCES movil.usuarios (id),
+  -- Si el ciudadano elimina su cuenta la activacion se queda sin autor (NULL) para que el tablero no pierda las cifras
+  usuario_id int REFERENCES movil.usuarios (id) ON DELETE SET NULL,
   lugar_id int NOT NULL REFERENCES compartido.lugares (id),
   -- Vehiculo en el que iba el ciudadano y sirve para el filtro Vehiculo del dashboard
   tipo_vehiculo text NOT NULL CHECK (tipo_vehiculo IN ('bicicleta', 'bicicleta_electrica', 'patineta_electrica', 'patineta', 'otro')),
@@ -300,6 +311,16 @@ CREATE TABLE dashboard.restablecimientos_contrasena (
 );
 
 -- ============================== indices ==============================
+
+-- Respuestas de los ciudadanos a "¿sigue ahi?" sobre reportes de otras personas: una por ciudadano y reporte
+-- quien hizo el reporte no contesta porque ya cuenta como un "sigue ahi"; solo la usa la app y por eso vive en movil
+CREATE TABLE movil.respuestas_reporte (
+  reporte_id int NOT NULL REFERENCES compartido.reportes (id) ON DELETE CASCADE,
+  usuario_id int NOT NULL REFERENCES movil.usuarios (id) ON DELETE CASCADE,
+  respuesta text NOT NULL CHECK (respuesta IN ('sigue_ahi', 'ya_no_esta')),
+  respondido_en timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (reporte_id, usuario_id)
+);
 
 -- Por fecha porque el tablero filtra por mes y la app lista lo mas reciente primero
 CREATE INDEX reportes_creado_en_idx ON compartido.reportes (creado_en);

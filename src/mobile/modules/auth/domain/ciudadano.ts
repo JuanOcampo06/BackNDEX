@@ -59,7 +59,7 @@ export function crearNuevoCiudadano(datos: DatosRegistro, hoy: Date): { ciudadan
   };
 }
 
-function validarNombre(nombre: string): string {
+export function validarNombre(nombre: string): string {
   const limpio = nombre.trim();
   if (limpio.length === 0 || limpio.length > MAXIMO_NOMBRE) {
     throw new CiudadanoInvalidoError(`El nombre debe tener entre 1 y ${MAXIMO_NOMBRE} caracteres`);

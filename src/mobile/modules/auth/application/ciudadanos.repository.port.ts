@@ -1,4 +1,5 @@
 import { Ciudadano, NuevoCiudadano } from '../domain/ciudadano';
+import { Perfil } from '../domain/perfil';
 import { AceptacionTerminos } from '../domain/terminos';
 
 export const CIUDADANOS_REPOSITORY = Symbol('CIUDADANOS_REPOSITORY');
@@ -17,4 +18,9 @@ export interface CiudadanosRepositoryPort {
   buscarPorCorreo(correo: string): Promise<CiudadanoConClave | null>;
   cambiarContrasena(id: number, contrasenaCifrada: string): Promise<void>;
   marcarCorreoVerificado(id: number): Promise<void>;
+  // null si el ciudadano no existe
+  perfil(id: number): Promise<Perfil | null>;
+  cambiarNombre(id: number, nombreCompleto: string): Promise<void>;
+  // Borra la cuenta y sus datos personales y deja sus reportes y activaciones sin autor; false si no existia
+  eliminar(id: number): Promise<boolean>;
 }

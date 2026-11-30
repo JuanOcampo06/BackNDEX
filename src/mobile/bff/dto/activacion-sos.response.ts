@@ -7,8 +7,8 @@ export class ActivacionSosResponse {
   @ApiProperty({ example: 1 })
   id!: number;
 
-  @ApiProperty({ example: 1 })
-  usuarioId!: number;
+  @ApiProperty({ example: 1, nullable: true, type: Number, description: 'null si el autor elimino su cuenta' })
+  usuarioId!: number | null;
 
   @ApiProperty({ enum: TIPOS_VEHICULO, example: 'bicicleta' })
   tipoVehiculo!: TipoVehiculo;

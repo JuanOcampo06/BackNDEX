@@ -6,7 +6,8 @@ import { SosInvalidoError } from './sos-invalido.error';
 // Activacion ya guardada: el id, el estado y la fecha los pone la base de datos
 export interface ActivacionSos {
   id: number;
-  usuarioId: number;
+  // null cuando el ciudadano elimino su cuenta: la activacion queda sin autor para el tablero
+  usuarioId: number | null;
   tipoVehiculo: TipoVehiculo;
   latitud: number;
   longitud: number;
@@ -15,7 +16,7 @@ export interface ActivacionSos {
 }
 
 // Lo que se necesita para activar el boton
-export type NuevaActivacionSos = Pick<ActivacionSos, 'usuarioId' | 'tipoVehiculo' | 'latitud' | 'longitud'>;
+export type NuevaActivacionSos = Pick<ActivacionSos, 'tipoVehiculo' | 'latitud' | 'longitud'> & { usuarioId: number };
 
 // Aplica las reglas del negocio y devuelve una activacion lista para guardar
 export function crearNuevaActivacion(datos: NuevaActivacionSos): NuevaActivacionSos {

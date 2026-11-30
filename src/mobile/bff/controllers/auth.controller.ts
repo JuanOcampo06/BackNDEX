@@ -1,17 +1,21 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters, UseGuards, ValidationPipe } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { LimiteLogin, LimiteRegistro } from '../../../platform/auth';
+import { JwtAuthGuard, LimiteLogin, LimiteRegistro, SesionActual, UsuarioActual } from '../../../platform/auth';
+import type { SesionDelToken } from '../../../platform/auth';
 import {
+  CerrarSesionUseCase,
   ConfirmarRestablecimientoUseCase,
   IniciarSesionUseCase,
   RegistrarCiudadanoUseCase,
@@ -34,7 +38,7 @@ const MENSAJE_SOLICITUD = 'Si el correo esta registrado se envio un codigo para 
 const MENSAJE_REENVIO = 'Si el correo esta registrado y sin verificar se envio un codigo de verificacion';
 const MENSAJE_RESTABLECIDA = 'La contrasena se cambio y ya puedes iniciar sesion con ella';
 
-// Registro, verificacion del correo, inicio de sesion y recuperacion de la contrasena de los ciudadanos de la app movil
+// Registro, verificacion del correo, inicio y cierre de sesion y recuperacion de la contrasena de los ciudadanos de la app movil
 // cuelgan de /api/mobile/v1/auth y responden en camelCase con un JWT
 @ApiTags('App movil - Autenticacion')
 @Controller('auth')
@@ -47,6 +51,7 @@ export class AuthController {
     private readonly confirmarRestablecimiento: ConfirmarRestablecimientoUseCase,
     private readonly solicitarVerificacion: SolicitarVerificacionUseCase,
     private readonly verificarCorreo: VerificarCorreoUseCase,
+    private readonly cerrarSesion: CerrarSesionUseCase,
   ) {}
 
   @Post('register')
@@ -124,5 +129,17 @@ export class AuthController {
   async restablecerContrasena(@Body(validar) cuerpo: ConfirmarRestablecimientoMovilRequest): Promise<{ mensaje: string }> {
     await this.confirmarRestablecimiento.execute({ ...cuerpo, ahora: new Date() });
     return { mensaje: MENSAJE_RESTABLECIDA };
+  }
+
+  // Al cerrar sesion la app tambien borra el token del celular; este endpoint hace que ese token ya no sirva aunque alguien lo haya copiado
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cerrar la sesion en el servidor: el token deja de servir; las sesiones de otros celulares siguen abiertas' })
+  @ApiNoContentResponse({ description: 'Sesion cerrada' })
+  @ApiUnauthorizedResponse({ description: 'Falta el token, no es valido o la sesion ya estaba cerrada' })
+  logout(@UsuarioActual() usuarioId: number, @SesionActual() sesion: SesionDelToken): Promise<void> {
+    return this.cerrarSesion.execute(usuarioId, sesion);
   }
 }

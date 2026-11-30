@@ -14,7 +14,8 @@ const MAXIMO_DESCRIPCION = 500;
 // Reporte ya guardado: el id, el estado y la fecha los pone la base de datos
 export interface Reporte {
   id: number;
-  usuarioId: number;
+  // null cuando el ciudadano elimino su cuenta: el reporte queda sin autor para el tablero
+  usuarioId: number | null;
   categoria: CategoriaReporte;
   subcategoria: SubcategoriaReporte;
   tipoVehiculo: TipoVehiculo;
@@ -26,7 +27,7 @@ export interface Reporte {
 }
 
 // Lo que se necesita para crear un reporte nuevo
-export type NuevoReporte = Pick<Reporte, 'usuarioId' | 'categoria' | 'subcategoria' | 'tipoVehiculo' | 'descripcion' | 'latitud' | 'longitud'>;
+export type NuevoReporte = Pick<Reporte, 'categoria' | 'subcategoria' | 'tipoVehiculo' | 'descripcion' | 'latitud' | 'longitud'> & { usuarioId: number };
 
 // Datos tal como llegan desde afuera todavia sin revisar
 export interface DatosReporte {

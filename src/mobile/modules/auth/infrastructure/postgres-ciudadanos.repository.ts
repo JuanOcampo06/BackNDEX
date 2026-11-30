@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { crearPoolPostgres } from '../../../../platform/database/postgres';
 import { CiudadanoConClave, CiudadanosRepositoryPort } from '../application/ciudadanos.repository.port';
 import { Ciudadano, NuevoCiudadano } from '../domain/ciudadano';
+import { Perfil } from '../domain/perfil';
 import { AceptacionTerminos } from '../domain/terminos';
 
 // Columnas que se leen de la tabla con los nombres que usa el dominio
@@ -65,5 +66,27 @@ export class PostgresCiudadanosRepository implements CiudadanosRepositoryPort, O
 
   async marcarCorreoVerificado(id: number): Promise<void> {
     await this.pool.query(`UPDATE movil.usuarios SET correo_verificado = 'true' WHERE id = $1`, [id]);
+  }
+
+  async perfil(id: number): Promise<Perfil | null> {
+    const resultado = await this.pool.query<Omit<Perfil, 'creadoEn'> & { creadoEn: Date }>(
+      `SELECT ${COLUMNAS}, correo_verificado = 'true' AS "correoVerificado", creado_en AS "creadoEn",
+         (SELECT count(*) FROM compartido.reportes r WHERE r.usuario_id = u.id)::int AS "cantidadReportes"
+       FROM movil.usuarios u WHERE id = $1`,
+      [id],
+    );
+    const fila = resultado.rows[0];
+    return fila === undefined ? null : { ...fila, creadoEn: fila.creadoEn.toISOString() };
+  }
+
+  async cambiarNombre(id: number, nombreCompleto: string): Promise<void> {
+    await this.pool.query('UPDATE movil.usuarios SET nombre_completo = $2 WHERE id = $1', [id, nombreCompleto]);
+  }
+
+  // La base hace el resto con sus claves foraneas: borra en cascada los datos del ciudadano
+  // y pone en NULL el autor de sus reportes y activaciones del boton de panico (ON DELETE SET NULL)
+  async eliminar(id: number): Promise<boolean> {
+    const resultado = await this.pool.query('DELETE FROM movil.usuarios WHERE id = $1', [id]);
+    return (resultado.rowCount ?? 0) > 0;
   }
 }

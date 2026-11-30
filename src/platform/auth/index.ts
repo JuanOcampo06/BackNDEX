@@ -7,4 +7,8 @@ export { DashboardAuthGuard, PermitidoSinCambiarContrasena, SoloRoles } from './
 export { CONSULTA_ACCESO_DASHBOARD } from './consulta-acceso-dashboard';
 export type { ConsultaAccesoDashboard, EstadoAccesoDashboard } from './consulta-acceso-dashboard';
 export { UsuarioActual } from './usuario-actual.decorator';
+export { SesionActual } from './sesion-actual.decorator';
+export type { SesionDelToken } from './solicitud-autenticada';
+export { CONSULTA_SESION_MOVIL } from './consulta-sesion-movil';
+export type { ConsultaSesionMovil } from './consulta-sesion-movil';
 export { LimiteIntentosGuard, LimiteLogin, LimiteRegistro } from './limite-intentos';

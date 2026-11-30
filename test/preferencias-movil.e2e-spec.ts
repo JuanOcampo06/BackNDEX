@@ -4,7 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PREFERENCIAS_REPOSITORY } from '../src/mobile/modules/preferencias';
 import type { Preferencias, PreferenciasRepositoryPort } from '../src/mobile/modules/preferencias';
-import { firmarToken } from '../src/platform/auth';
+import { CONSULTA_SESION_MOVIL, firmarToken } from '../src/platform/auth';
 
 describe('Preferencias de la app movil (e2e)', () => {
   const ruta = '/api/mobile/v1/me/preferencias';
@@ -24,6 +24,9 @@ describe('Preferencias de la app movil (e2e)', () => {
       },
     };
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
+      // Sin base de datos en las pruebas: todas las sesiones siguen abiertas (el cierre se prueba en auth-viajes-movil)
+      .overrideProvider(CONSULTA_SESION_MOVIL)
+      .useValue({ sigueActiva: async () => true })
       .overrideProvider(PREFERENCIAS_REPOSITORY)
       .useValue(repositorio)
       .compile();

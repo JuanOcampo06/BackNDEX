@@ -4,6 +4,7 @@ export { GENEROS } from './domain/catalogos';
 export type { Genero } from './domain/catalogos';
 export type { Ciudadano } from './domain/ciudadano';
 export type { Sesion } from './application/sesion';
+export type { Perfil } from './domain/perfil';
 export { DomainError } from '../../../shared/domain-error';
 export { RegistrarCiudadanoUseCase } from './application/registrar-ciudadano.use-case';
 export { IniciarSesionUseCase } from './application/iniciar-sesion.use-case';
@@ -11,3 +12,10 @@ export { SolicitarRestablecimientoUseCase } from './application/solicitar-restab
 export { ConfirmarRestablecimientoUseCase } from './application/confirmar-restablecimiento.use-case';
 export { SolicitarVerificacionUseCase } from './application/solicitar-verificacion.use-case';
 export { VerificarCorreoUseCase } from './application/verificar-correo.use-case';
+export { ValidarSesionUseCase } from './application/validar-sesion.use-case';
+export { CerrarSesionUseCase } from './application/cerrar-sesion.use-case';
+export { ObtenerPerfilUseCase } from './application/obtener-perfil.use-case';
+export { ActualizarPerfilUseCase } from './application/actualizar-perfil.use-case';
+export { EliminarCuentaUseCase } from './application/eliminar-cuenta.use-case';
+export { SESIONES_REPOSITORY } from './application/sesiones.repository.port';
+export type { SesionesRepositoryPort } from './application/sesiones.repository.port';
